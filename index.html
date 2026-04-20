@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Block Blast Clone</title>
+<style>
+  body {
+    background: #121212;
+    color: white;
+    font-family: sans-serif;
+    text-align: center;
+  }
+
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(8, 40px);
+    gap: 4px;
+    justify-content: center;
+    margin: 20px auto;
+  }
+
+  .cell {
+    width: 40px;
+    height: 40px;
+    background: #333;
+    border-radius: 6px;
+  }
+
+  .filled {
+    background: #00c3ff;
+  }
+
+  #blocks {
+    margin-top: 20px;
+  }
+
+  .block {
+    display: inline-block;
+    margin: 10px;
+    cursor: grab;
+  }
+
+  .mini {
+    width: 15px;
+    height: 15px;
+    background: #00c3ff;
+    display: inline-block;
+    margin: 1px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Block Blast Clone</h1>
+<h2 id="score">Score: 0</h2>
+
+<div id="grid"></div>
+
+<div id="blocks"></div>
+
+<script>
+const grid = document.getElementById("grid");
+const blocksDiv = document.getElementById("blocks");
+let score = 0;
+
+const SIZE = 8;
+let board = Array(SIZE).fill().map(()=>Array(SIZE).fill(0));
+
+// INIT GRID
+for(let i=0;i<SIZE*SIZE;i++){
+  let cell = document.createElement("div");
+  cell.classList.add("cell");
+  grid.appendChild(cell);
+}
+
+// BLOCK SHAPES
+const shapes = [
+  [[1,1],[1,1]],
+  [[1,1,1]],
+  [[1],[1],[1]],
+  [[1,0],[1,1]],
+  [[0,1],[1,1]]
+];
+
+// GENERATE BLOCKS
+function spawnBlocks(){
+  blocksDiv.innerHTML = "";
+  for(let i=0;i<3;i++){
+    let shape = shapes[Math.floor(Math.random()*shapes.length)];
+    let div = document.createElement("div");
+    div.classList.add("block");
+
+    shape.forEach(row=>{
+      let r = document.createElement("div");
+      row.forEach(c=>{
+        let m = document.createElement("div");
+        m.classList.add("mini");
+        if(c===0) m.style.visibility="hidden";
+        r.appendChild(m);
+      });
+      div.appendChild(r);
+    });
+
+    div.draggable = true;
+    div.ondragstart = e=>{
+      e.dataTransfer.setData("shape", JSON.stringify(shape));
+    };
+
+    blocksDiv.appendChild(div);
+  }
+}
+
+// DROP LOGIC
+grid.ondragover = e=>e.preventDefault();
+
+grid.ondrop = e=>{
+  let shape = JSON.parse(e.dataTransfer.getData("shape"));
+  let rect = grid.getBoundingClientRect();
+
+  let x = Math.floor((e.clientX - rect.left)/44);
+  let y = Math.floor((e.clientY - rect.top)/44);
+
+  if(place(shape, x, y)){
+    clearLines();
+    spawnBlocks();
+    draw();
+  }
+};
+
+// PLACE BLOCK
+function place(shape,x,y){
+  for(let i=0;i<shape.length;i++){
+    for(let j=0;j<shape[i].length;j++){
+      if(shape[i][j]){
+        if(!board[y+i] || !board[y+i][x+j]) return false;
+        if(board[y+i][x+j]) return false;
+      }
+    }
+  }
+
+  for(let i=0;i<shape.length;i++){
+    for(let j=0;j<shape[i].length;j++){
+      if(shape[i][j]){
+        board[y+i][x+j]=1;
+      }
+    }
+  }
+  return true;
+}
+
+// CLEAR LINE
+function clearLines(){
+  for(let i=0;i<SIZE;i++){
+    if(board[i].every(v=>v)){
+      board[i].fill(0);
+      score+=10;
+    }
+  }
+
+  for(let j=0;j<SIZE;j++){
+    let full = true;
+    for(let i=0;i<SIZE;i++){
+      if(!board[i][j]) full=false;
+    }
+    if(full){
+      for(let i=0;i<SIZE;i++){
+        board[i][j]=0;
+      }
+      score+=10;
+    }
+  }
+
+  document.getElementById("score").innerText="Score: "+score;
+}
+
+// DRAW
+function draw(){
+  let cells = document.querySelectorAll(".cell");
+  cells.forEach((c,i)=>{
+    let x=i%SIZE;
+    let y=Math.floor(i/SIZE);
+    c.classList.toggle("filled", board[y][x]);
+  });
+}
+
+// INIT
+spawnBlocks();
+draw();
+</script>
+
+</body>
+</html>
